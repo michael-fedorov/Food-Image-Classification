@@ -63,6 +63,12 @@ The same dataset is also on Kaggle ("Food-101", kmader/food41). If you use that
 copy, put its `images/` and `meta/` folders inside `data/food-101/` and run
 `prepare_data.py` as above (it skips the download when the files are there).
 
+To check that everything is wired up before a long run (about a minute):
+
+```bash
+python smoke_test.py
+```
+
 ## 2. Train
 
 ```bash
@@ -121,6 +127,7 @@ train.py            train one model
 evaluate.py         test-set metrics and confusion matrix
 plot_curves.py      learning curves of both models
 analyze_errors.py   most-confused pairs and example grids
+smoke_test.py       quick pipeline check
 src/config.py       classes, paths and shared settings
 src/data.py         dataset, transforms and data loaders
 src/models.py       scratch CNN and ResNet-50
