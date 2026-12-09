@@ -1,6 +1,7 @@
 """Model definitions: a CNN trained from scratch and a transfer-learning model."""
 
 import torch.nn as nn
+from torchvision import models
 
 from src import config
 
@@ -50,6 +51,46 @@ class ScratchCNN(nn.Module):
         x = self.features(x)
         x = self.pool(x)
         return self.classifier(x)
+
+
+def build_resnet50(num_classes=config.NUM_CLASSES, pretrained=True):
+    """ResNet-50 pretrained on ImageNet, with a new 20-way output layer.
+
+    The whole network is fine-tuned, but the pretrained layers get a smaller
+    learning rate than the new head (see param_groups below), so the useful
+    ImageNet features are adjusted rather than overwritten.
+    """
+    weights = models.ResNet50_Weights.IMAGENET1K_V2 if pretrained else None
+    model = models.resnet50(weights=weights)
+    model.fc = nn.Linear(model.fc.in_features, num_classes)
+    return model
+
+
+def param_groups(model, model_name, lr, backbone_lr_scale=0.1):
+    """Optimizer parameter groups.
+
+    For the transfer model the pretrained backbone trains at lr * 0.1 and the
+    new fc layer at the full lr. The scratch CNN uses one lr for everything.
+    """
+    if model_name != "resnet50":
+        return [{"params": model.parameters(), "lr": lr}]
+
+    head = list(model.fc.parameters())
+    head_ids = {id(p) for p in head}
+    backbone = [p for p in model.parameters() if id(p) not in head_ids]
+    return [
+        {"params": backbone, "lr": lr * backbone_lr_scale},
+        {"params": head, "lr": lr},
+    ]
+
+
+def build_model(name):
+    """Create a model by name: "scratch" or "resnet50"."""
+    if name == "scratch":
+        return ScratchCNN()
+    if name == "resnet50":
+        return build_resnet50()
+    raise ValueError(f"Unknown model name: {name}")
 
 
 def count_parameters(model):
